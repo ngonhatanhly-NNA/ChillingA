@@ -1,1 +1,1 @@
-export type WorkspaceZone = 'study' | 'arcade';
+export type WorkspaceZone = 'rpg' | 'study' | 'arcade';

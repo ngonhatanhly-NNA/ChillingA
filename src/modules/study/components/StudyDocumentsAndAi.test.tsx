@@ -43,12 +43,24 @@ describe('StudyHub Documents & AI Helper Integration', () => {
     ).toBeInTheDocument();
     expect(screen.getByText('Ghi chú Two Pointers')).toBeInTheDocument();
 
-    // Open AI analysis panel for a topic in this chapter
+    // Open AI analysis panel for a topic in this chapter alongside the Document Reader
     fireEvent.click(
       screen.getByRole('button', {
         name: 'Phân tích dạng bài Kỹ thuật Two Pointers trên mảng đã sắp xếp',
       }),
     );
+
+    expect(
+      screen.getByLabelText('Split-Pane Reading và AI Studio'),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('group', { name: 'Tùy chỉnh kiểu chữ trình đọc' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('region', {
+        name: 'Trình đọc tài liệu two-pointers-guide.md',
+      }),
+    ).toBeInTheDocument();
 
     // Copy prompt and verify it contains uploaded doc text
     fireEvent.click(screen.getByRole('button', { name: 'Copy Prompt' }));

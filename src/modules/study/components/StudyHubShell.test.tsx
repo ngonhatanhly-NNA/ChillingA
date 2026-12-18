@@ -70,5 +70,12 @@ describe('StudyHubShell UI & persistence', () => {
         name: 'Tiến độ hoàn thành môn học',
       }),
     ).toHaveAttribute('aria-valuenow', '100');
+
+    // Toggle ambient constellation backdrop & check Quick Resume widget
+    const backdropBtn = screen.getByRole('button', { name: /Chòm sao:/i });
+    expect(backdropBtn).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(backdropBtn);
+    expect(backdropBtn).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.getByText('Tiếp tục nhanh')).toBeInTheDocument();
   });
 });
