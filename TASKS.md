@@ -1,101 +1,73 @@
-# TASKS.md — Lộ trình xây dựng Web App ChillingA (6 Tasks)
+# ChillingA — Ashes & Bond: Deep Gameplay & Anime Upgrade Roadmap
 
-> Ghi chú: Toàn bộ các task phải tuân thủ kiến trúc tách biệt và quy tắc kiểm tra (`npm run build` + `npm test`) trong `GEMINI.md`. Chờ người dùng duyệt kế hoạch trước khi bắt đầu code **Task 1**.
+Transform `src/modules/rpg/` into a rich, tactile **Pokémon-style Top-Down Exploration RPG** with **Anime Shinkai aesthetics**, **Bio-Mech Pet catching & evolution**, and a **slow-burn Post-Apocalyptic Survival BL storyline** starring **Kaelen ("Kael") Vance**.
 
----
-
-## Task 1: Khởi tạo nền tảng & Layout tổng (App Shell + Pomodoro)
-- **Trạng thái:** `[x] Hoàn thành`
-- **Mục tiêu:** Khởi tạo dự án React + Vite + TypeScript + Tailwind CSS + Vitest với giao diện dark/cozy và bộ khung chuyển đổi tách biệt giữa Study Hub và Arcade Lounge.
-- **Công việc chi tiết:**
-  - Tạo nhánh làm việc riêng (không push thẳng lên `main`).
-  - Khởi tạo dự án Vite + React + TypeScript, cấu hình Tailwind CSS (palette dark/cozy dễ nhìn) và Vitest.
-  - Tổ chức sẵn cấu trúc thư mục theo `GEMINI.md` (`src/app/`, `src/modules/study/`, `src/modules/games/`, `src/shared/`).
-  - Xây dựng Layout tổng:
-    - Sidebar chuyển nhanh giữa **Study Hub** và **Arcade Lounge** (2 khu vực giữ trạng thái tách biệt).
-    - Tích hợp **đồng hồ Pomodoro** gọn gàng (Work / Short Break / Long Break, start/pause/reset) dùng chung trên shell.
-  - Viết unit test đầu tiên cho logic bộ đếm Pomodoro.
-- **Tiêu chí hoàn thành:**
-  - `npm run build` và `npm test` chạy pass hoàn toàn (exit code `0`).
+Strict rules:
+- Execute Phases 1–5 sequentially and autonomously.
+- Preserve existing Vitest tests and keep `npx vitest run` and `npm run build` green after each phase.
+- Use modular files; do NOT dump everything into one component.
 
 ---
 
-## Task 2: Xây dựng Study Hub — Quản lý Môn học, Chương, Dạng bài & Tiến độ
-- **Trạng thái:** `[x] Hoàn thành`
-- **Mục tiêu:** Hoàn thiện phân hệ quản lý học tập cốt lõi với CRUD đầy đủ và lưu trữ bền vững trên `localStorage`.
-- **Công việc chi tiết:**
-  - Thiết kế data model trong `src/modules/study/models/`: `Subject` (Môn học) -> `Chapter` (Chương) -> `Topic` / `ProblemType` (Dạng bài).
-  - Xây dựng các thao tác CRUD cho Môn học, Chương và Dạng bài.
-  - Hỗ trợ 3 trạng thái cho từng Dạng bài: `Chưa học`, `Đang ôn`, `Đã vững`.
-  - Tính toán và hiển thị **thanh tiến độ %** theo từng Chương và tổng theo từng Môn học.
-  - Lưu/đọc toàn bộ cây dữ liệu học tập vào `localStorage` (có dữ liệu mẫu khởi tạo tùy chọn hoặc trạng thái rỗng sạch sẽ).
-  - Viết unit test (Vitest) cho logic tính tiến độ % và các thao tác CRUD/state.
-- **Tiêu chí hoàn thành:**
-  - Thêm/sửa/xóa và đổi trạng thái hoạt động mượt, giữ nguyên dữ liệu sau khi reload.
-  - `npm run build` và `npm test` pass 100%.
+## Phase 1: Rich Exploration World, Collisions & Interaction Schema
+- [x] Expand `src/modules/rpg/data/types.ts` with:
+  - `TileType`: `'ground' | 'grass_tall' | 'wall' | 'water' | 'road' | 'door' | 'campfire' | 'vending' | 'chest' | 'npc'`
+  - `Direction`: `'up' | 'down' | 'left' | 'right'`
+  - `MapObject`: `{ id, x, y, type, label, dialogueId?, itemReward?, flagRequired?, leadsToMap?, spawnX?, spawnY? }`
+  - `PartyMember`: player + Kaelen (unlocked by story flag `kael_joined`)
+  - `BioMechCreature`: `{ id, speciesId, nickname, level, exp, hp, maxHp, element, skills, isWild? }`
+  - `SaveData`: add `bondLevel: number`, `bondEventsSeen: string[]`, `inventory: Record<string, number>`, `capturedPets: BioMechCreature[]`, `activePetIndex: number`, `storyFlags: Record<string, boolean>`.
+- [x] Create/upgrade `src/modules/rpg/data/maps/sector01_maps.ts` with **3 seamless connected maps** (tile size `48px`, crisp layout):
+  1. `abandoned_bus_stop` (20x14): Starting safe zone, rusty bus shelter, flickering **Vending Machine** (restores HP/AP + gives `med_patch`), **Loot Chest** (contains `capture_core` x3), **Tall Anomaly Grass** patch on the right side (wild encounters: `Volt-Fox`, `Rust-Beetle`), and North path portal -> `ruined_highway`.
+  2. `ruined_highway` (22x14): Broken overpass, dense anomaly grass + puddles, **Abandoned Supply Crate** (`ration_pack`), **Kaelen Ambush Trigger** (story event where Kaelen is cornered by two malfunctioning drones -> triggers forced co-op tutorial battle -> sets `kael_joined = true`), and East portal -> `greenhouse_camp`.
+  3. `greenhouse_camp` (18x14): Overgrown glasshouse refuge, warm glowing **Campfire** (Save game + Full Heal + triggers **Campfire BL Bond Events**), Kaelen standing nearby for optional chat, Storage Terminal (swap captured Bio-Mech pets), and a blocked **North Gate** ("Mở khóa ở Chương 2 — Tuyến Tàu Điện Số 7").
 
----
+## Phase 2: Tactile Top-Down Engine (`WorldView.tsx`)
+- [x] Upgrade `src/modules/rpg/ui/WorldView.tsx` into a smooth 60fps HTML5 Canvas + React HUD explorer:
+  - **Smooth Movement**: Hold `WASD` or `Arrow Keys` to glide smoothly between grid tiles (interpolated position, NOT jerky teleporting), with facing direction and simple walk-bobbing animation.
+  - **Mobile/Mouse Fallback**: Optional subtle D-pad + `[E]` button in bottom corners for convenience.
+  - **Follower Chain (Pokémon HGSS style)**: The player's **active Bio-Mech Pet** follows 1 tile behind on the exact path history; once `kael_joined` is true, **Kaelen** walks 1 tile behind the pet!
+  - **Tall Grass Mechanics**: Walking on `grass_tall` spawns tiny rustling leaf/spark particles and plays a soft rustle step sound; every step has a step-counter cooldown (min 4 steps safe) before triggering a wild encounter with a crisp **screen flash / iris transition** into Battle.
+  - **Interaction Prompt**: When facing an interactable object/NPC/chest/campfire/portal, draw a floating glowing `[E]` badge above it. Pressing `E` or `Space` interacts cleanly.
+  - **Anime Atmospheric Layers**:
+    - Layered warm sunset/twilight radial lighting (Makoto Shinkai palette: deep twilight indigo, amber horizon glow, drifting spore/petal particles).
+    - Dynamic warm flickering light pool around the Campfire and Vending Machine.
+    - Soft top-edge glass minimap / current zone toast ("Trạm Xe Buýt Cũ", "Đại Lộ Đổ Nát", "Căn Cứ Nhà Kính").
 
-## Task 3: Upload tài liệu theo Chương & Khung phân tích Dạng bài (AI Helper)
-- **Trạng thái:** `[x] Hoàn thành`
-- **Mục tiêu:** Cho phép đính kèm tài liệu học tập (`.txt`, `.md`, `.pdf`) vào từng chương bằng `IndexedDB` và hỗ trợ phân tích từng dạng bài.
-- **Công việc chi tiết:**
-  - Xây dựng tầng lưu trữ `IndexedDB` để lưu và truy xuất file tài liệu gắn theo `chapterId`.
-  - Xây dựng parser/reader trong `src/modules/study/parser/`:
-    - Đọc & render nội dung `.txt` và `.md`.
-    - Khung đọc/xem trước `.pdf` (viewer/trích xuất text cơ bản hoặc iframe/object URL an toàn kèm fallback rõ ràng).
-  - Xây dựng module `src/modules/study/ai/` và khung hiển thị phân tích từng dạng bài:
-    - Sinh prompt chuẩn từ nội dung chương + dạng bài, kèm nút **Copy Prompt** nhanh.
-    - Hỗ trợ provider interface (Mock AI phân tích sẵn + tùy chọn kết nối bridge gọi Antigravity CLI cục bộ).
-  - Viết unit test (Vitest) cho parser tài liệu (`.txt`, `.md`, metadata `.pdf`) và logic tạo prompt / AI helper.
-- **Tiêu chí hoàn thành:**
-  - Upload, lưu, mở lại được tài liệu sau khi reload; copy prompt / chạy phân tích dạng bài hoạt động ổn định.
-  - `npm run build` và `npm test` pass 100%.
+## Phase 3: Pokémon-Style Catching, Inventory & Party Depth
+- [x] Upgrade `src/modules/rpg/engine/battleEngine.ts` (pure TS + unit tests):
+  - Add **`THROW_CAPTURE_CORE`** action (available only in wild battles when player has `capture_core > 0`):
+    - Catch rate scales dynamically with enemy HP% missing and `BROKEN` status (higher chance when HP < 35% or Broken).
+    - Returns `{ caught: boolean, shakes: 1 | 2 | 3, message: string }`.
+    - On capture: adds the creature to `capturedPets` and ends battle with bonus EXP.
+  - Add **`USE_ITEM`** action (`med_patch` restores HP, `volt_cell` restores AP).
+  - Add **`KAELEN_SYNERGY`** passive: when `kael_joined` is true, Kaelen provides a visible Bond Buff (`+2%` Crit & `+3%` Shield per `bondLevel`, plus a once-per-battle **Assist Shot** when the enemy is Broken).
+- [x] Add unit tests in `src/modules/rpg/engine/battleEngine.test.ts` verifying capture probability math, `USE_ITEM`, and Kaelen's `Assist Shot` on Break.
+- [x] Update `src/modules/rpg/ui/BattleScene.tsx`:
+  - Distinct **Wild Encounter** vs **Boss/Story** battle intros.
+  - Sleek bottom command bar with 4 crisp buttons: **Kỹ Năng (Skills)**, **Thu Phục (Capture Core xN)**, **Túi Đồ (Items)**, **Rút Lui (Run)**.
+  - Capture animation: flying glowing core arc -> 3 suspenseful shake pulses -> burst of cyan sparks on success.
 
----
+## Phase 4: Visual Novel Engine, Anime Portraits & BL Bond Script
+- [x] Create `src/modules/rpg/ui/AnimePortrait.tsx`:
+  - Dual-mode loader: attempts `/assets/portraits/<character>_<emotion>.png` first; seamlessly falls back to detailed **cel-shaded Anime SVG portraits** (clean dark lineart, layered hair with specular highlights, expressive eyes with catchlights, post-apocalyptic jacket/scarf/bandage details).
+  - Characters: `player` (inherits custom hair/eye/outfit colors from Character Creator), `kaelen` (tall dark-haired ex-scout, cool eyes, bandage on shoulder, glowing tactical collar, expressions: `neutral`, `serious`, `injured`, `blush`, `soft_smile`).
+- [x] Create/expand `src/modules/rpg/data/story/chapter01_ashes_and_bond.ts` with rich Vietnamese novel-style writing:
+  - **Scene 1 (`intro_bus_stop`)**: Awakening in the quiet rain, discovering the glowing Bio-Mech starter pet.
+  - **Scene 2 (`kaelen_ambush`)**: Tense first encounter with Kaelen bleeding at the shoulder, sharp banter, forced side-by-side battle.
+  - **Scene 3 (`campfire_bond_01`)**: First night at the Greenhouse Campfire — sharing the last warm soup can, Kaelen quietly handing over his spare jacket/bandage, 3 meaningful choices:
+    - *Ân cần băng bó lại vết thương cho anh* (`+2 Bond`, unlocks `blush` expression & tender reply).
+    - *Trêu nhẹ chuyện anh hay chắn trước mặt mình* (`+1 Bond`, unlocks `soft_smile` & dry witty comeback).
+    - *Giữ khoảng cách, chỉ bàn kế hoạch ngày mai* (`+1 Bond`, unlocks `serious` mutual-respect line).
+- [x] Upgrade `src/modules/rpg/ui/DialogueOverlay.tsx` into a polished **Visual Novel Box**:
+  - Large left/right portraits (inactive speaker gently dimmed and scaled down `0.94`).
+  - Typewriter effect (press `Space`/`Click` to skip typing or advance).
+  - Floating `+♥ Bond` toast notification whenever `bondLevel` increases.
 
-## Task 4: Dựng Arcade Lounge & Game 1 — Nông trại thư giãn (Cozy Farm)
-- **Trạng thái:** `[x] Hoàn thành`
-- **Mục tiêu:** Xây dựng sảnh Arcade Lounge và hoàn thiện mini-game đầu tiên bằng HTML5 Canvas tách biệt engine khỏi React UI.
-- **Công việc chi tiết:**
-  - Tạo giao diện **Arcade Lounge** cho phép chọn giữa 3 game (`Cozy Farm`, `Pocket Map`, `Tiệm Buffet Viên`).
-  - Xây dựng game engine `src/modules/games/farm/` (pure TS logic + Canvas renderer):
-    - Lưới ô đất nông trại, chọn hạt giống, trồng cây, tưới nước, tiến trình lớn theo thời gian/tick, thu hoạch và đếm xu/kho đồ.
-    - Lưu và khôi phục trạng thái nông trại vào `localStorage`.
-  - Viết unit test (Vitest) cho logic ô đất (trồng, tưới, phát triển, thu hoạch, serialization).
-- **Tiêu chí hoàn thành:**
-  - Chơi mượt trên Canvas, trạng thái nông trại được lưu sau khi thoát/reload.
-  - `npm run build` và `npm test` pass 100%.
-
----
-
-## Task 5: Game 2 — Pocket Map (Khám phá 2D kiểu Pokémon)
-- **Trạng thái:** `[x] Hoàn thành`
-- **Mục tiêu:** Xây dựng mini-game khám phá bản đồ ô lưới 2D trên HTML5 Canvas với cơ chế gặp thú trong bụi cỏ và lưu bộ sưu tập.
-- **Công việc chi tiết:**
-  - Xây dựng engine `src/modules/games/pocket_map/`:
-    - Bản đồ ô lưới 2D (đường đi, tường/cây chắn va chạm, bụi cỏ cao).
-    - Điều khiển nhân vật mượt bằng phím `WASD` hoặc phím mũi tên (kèm nút điều hướng hỗ trợ nếu cần).
-    - Khi bước vào bụi cỏ có xác suất gặp sinh vật (encounter), giao diện bắt/thu thập nhẹ nhàng (pure chill).
-    - Lưu bộ sưu tập sinh vật (Dex/Collection) và vị trí nhân vật vào `localStorage`.
-  - Viết unit test (Vitest) cho di chuyển lưới, kiểm tra va chạm tile, logic encounter và lưu bộ sưu tập.
-- **Tiêu chí hoàn thành:**
-  - Di chuyển, chặn va chạm chuẩn xác, gặp thú & lưu bộ sưu tập hoạt động ổn định.
-  - `npm run build` và `npm test` pass 100%.
-
----
-
-## Task 6: Game 3 — Tiệm Buffet Viên (Skewer & Buffet Shop) & Kiểm thử tổng thể
-- **Trạng thái:** `[x] Hoàn thành`
-- **Mục tiêu:** Xây dựng mini-game giả lập bán viên chiên đêm kiểu Việt Nam (Canvas 2D) tách biệt engine khỏi React UI và rà soát toàn bộ build, test, tài liệu dự án.
-- **Công việc chi tiết:**
-  - Xây dựng engine `src/modules/games/buffet_shop/`:
-    - Hệ thống Ngày (`Day 1, Day 2, ...`) kèm cốt truyện mở rộng từ xe đẩy đầu hẻm -> quán mái che -> tiệm đông khách và mục tiêu doanh thu mỗi ngày.
-    - Khay chọn 8 loại topping, nồi chiên theo thời gian chín (*Chưa chín -> Chín vàng -> Cháy*), quầy nước chấm & rau ăn kèm.
-    - Khách hàng chibi xếp hàng với bong bóng order (combo & Buffet tự chọn), thanh kiên nhẫn, tính độ chính xác, tip & đánh giá sao.
-    - Cửa hàng nâng cấp cuối ngày (mở khóa topping mới, mua thêm nồi chiên, nâng tốc độ chiên, trang trí quán) lưu `localStorage`.
-  - Viết unit test (Vitest) trong `buffetEngine.test.ts` cho tạo đơn, chiên chín/cháy, đánh giá độ chính xác, tiền & tip, nâng cấp và lưu `localStorage`.
-  - Kiểm thử tổng thể toàn bộ ứng dụng, cập nhật `README.md` với hướng dẫn cài đặt, chạy dev, build và test.
-- **Tiêu chí hoàn thành:**
-  - Toàn bộ unit test của cả Study Hub và 3 game engine đều pass 100% qua `npm test`.
-  - `npm run build` thành công không lỗi, sẵn sàng để người dùng review trước khi merge/push.
+## Phase 5: Quick Menu (Party, Inventory, Save) & Final Verification
+- [x] Add a sleek slide-out `[TAB]` / `[ESC]` **Field Menu** inside `WorldView.tsx` with 3 tabs:
+  - **Tổ Đội & Bond**: Shows Custom Player, Kaelen's current `Bond Level` bar + unlocked perks, and captured Bio-Mech Pets (click to swap active follower).
+  - **Túi Đồ**: View/use `med_patch`, `volt_cell`, `capture_core`, `ration_pack`.
+  - **Hệ Thống**: Manual Save, Mute/Unmute SFX, Return to Title.
+- [x] Wire all updated scenes cleanly inside `src/modules/rpg/ui/RpgShell.tsx`.
+- [x] Run `npx vitest run` and `npm run build` until 100% pass with zero errors.

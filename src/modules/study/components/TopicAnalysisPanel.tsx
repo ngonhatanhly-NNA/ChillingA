@@ -1,10 +1,13 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   ChevronDown,
   ChevronUp,
   Copy,
+  ListChecks,
+  Quote,
   Sparkles,
   Terminal,
   X,
@@ -122,20 +125,21 @@ export function TopicAnalysisPanel({
   return (
     <section
       aria-label={`Phân tích dạng bài ${topic.title}`}
-      className="mt-4 rounded-2xl border border-indigo-400/25 bg-[#0e131d] p-4 shadow-lg shadow-black/20"
+      className="flex h-full flex-col rounded-2xl border border-indigo-400/25 border-t-indigo-300/40 bg-gradient-to-br from-[#0B1020]/90 via-[#080B14]/90 to-[#07090F]/90 p-4 backdrop-blur-2xl shadow-[0_14px_40px_rgba(79,70,229,0.16)]"
     >
-      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/8 pb-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1 rounded-full border border-indigo-400/30 bg-indigo-400/12 px-2 py-0.5 text-[11px] font-medium text-indigo-200">
+      {/* Header */}
+      <div className="flex flex-wrap items-start justify-between gap-2 border-b border-white/[0.07] pb-3">
+        <div className="min-w-0 flex-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-400/35 bg-indigo-500/15 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-200">
               <Sparkles className="h-3 w-3" />
-              AI Study Helper
+              AI Study Studio
             </span>
-            <span className="text-[11px] text-slate-400">
+            <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-[11px] text-slate-300">
               {documents.length} tài liệu ngữ cảnh
             </span>
           </div>
-          <h5 className="mt-1.5 text-sm font-semibold text-slate-100">
+          <h5 className="mt-2 truncate text-sm font-bold text-slate-50">
             Phân tích: {topic.title}
           </h5>
         </div>
@@ -144,25 +148,25 @@ export function TopicAnalysisPanel({
           type="button"
           onClick={onClose}
           aria-label="Đóng khung phân tích dạng bài"
-          className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+          className="rounded-xl p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
         >
           <X className="h-4 w-4" />
         </button>
       </div>
 
-      <div className="mt-3 space-y-3">
-        {/* Goal & Provider controls */}
+      <div className="mt-3.5 flex-1 space-y-3.5 overflow-auto pr-0.5">
+        {/* Goal & Provider Controls */}
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1.5">
             {GOALS.map((item) => (
               <button
                 key={item}
                 type="button"
                 onClick={() => setGoal(item)}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-medium transition ${
+                className={`rounded-xl border px-2.5 py-1 text-[11px] font-medium transition ${
                   goal === item
-                    ? 'bg-indigo-500/25 text-indigo-100 ring-1 ring-indigo-400/40'
-                    : 'bg-white/5 text-slate-400 hover:text-slate-200'
+                    ? 'border-indigo-400/45 bg-indigo-500/20 text-indigo-100 shadow-[0_0_14px_rgba(99,102,241,0.2)]'
+                    : 'border-white/[0.07] bg-white/[0.03] text-slate-400 hover:border-white/[0.15] hover:text-slate-200'
                 }`}
               >
                 {ANALYSIS_GOAL_LABELS[item]}
@@ -170,13 +174,13 @@ export function TopicAnalysisPanel({
             ))}
           </div>
 
-          <div className="flex items-center gap-1 rounded-lg border border-white/8 bg-[#151a24] p-0.5 text-[11px]">
+          <div className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-[#07090F]/70 p-0.5 text-[11px]">
             <button
               type="button"
               onClick={() => setProviderMode('mock')}
-              className={`rounded-md px-2 py-1 font-medium transition ${
+              className={`rounded-lg px-2.5 py-1 font-medium transition ${
                 providerMode === 'mock'
-                  ? 'bg-white/12 text-slate-100'
+                  ? 'bg-white/[0.12] text-slate-100'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -185,9 +189,9 @@ export function TopicAnalysisPanel({
             <button
               type="button"
               onClick={() => setProviderMode('cli_bridge')}
-              className={`inline-flex items-center gap-1 rounded-md px-2 py-1 font-medium transition ${
+              className={`inline-flex items-center gap-1 rounded-lg px-2.5 py-1 font-medium transition ${
                 providerMode === 'cli_bridge'
-                  ? 'bg-white/12 text-slate-100'
+                  ? 'bg-white/[0.12] text-slate-100'
                   : 'text-slate-400 hover:text-slate-200'
               }`}
             >
@@ -198,25 +202,26 @@ export function TopicAnalysisPanel({
         </div>
 
         {providerMode === 'cli_bridge' && (
-          <div className="rounded-xl border border-white/8 bg-[#141923] p-2.5">
-            <label className="block text-[11px] text-slate-400">
+          <div className="rounded-2xl border border-white/[0.08] bg-[#07090F]/60 p-3">
+            <label className="block text-[11px] font-medium text-slate-300">
               Local Antigravity CLI Bridge URL (HTTP POST)
               <input
                 type="url"
                 value={bridgeUrl}
                 onChange={(e) => setBridgeUrl(e.target.value)}
-                className="mt-1 w-full rounded-lg border border-white/10 bg-[#0b0f17] px-2.5 py-1.5 font-mono text-xs text-slate-200 focus:border-indigo-400/50 focus:outline-none"
+                className="glass-input mt-1.5 w-full px-3 py-1.5 font-mono text-xs"
               />
             </label>
           </div>
         )}
 
+        {/* Action Buttons */}
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
             disabled={isAnalyzing}
             onClick={() => void handleAnalyze()}
-            className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-500 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-indigo-400 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-indigo-500 to-cyan-500 px-3.5 py-2 text-xs font-bold text-white shadow-[0_8px_24px_rgba(79,70,229,0.28)] transition hover:brightness-110 disabled:opacity-50"
           >
             <Sparkles className="h-3.5 w-3.5" />
             {isAnalyzing ? 'Đang phân tích...' : 'Phân tích ngay'}
@@ -225,7 +230,7 @@ export function TopicAnalysisPanel({
           <button
             type="button"
             onClick={() => void handleCopyPrompt()}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-white/12 bg-white/5 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:bg-white/10"
+            className="inline-flex items-center gap-1.5 rounded-xl glass-button px-3 py-2 text-xs font-medium text-slate-200"
           >
             {copied ? (
               <>
@@ -243,7 +248,7 @@ export function TopicAnalysisPanel({
           <button
             type="button"
             onClick={() => setShowPromptPreview((prev) => !prev)}
-            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-1.5 text-xs text-slate-400 hover:bg-white/5 hover:text-slate-200"
+            className="inline-flex items-center gap-1 rounded-xl px-2.5 py-2 text-xs text-slate-400 transition hover:bg-white/[0.06] hover:text-slate-200"
           >
             {showPromptPreview ? (
               <>
@@ -262,7 +267,7 @@ export function TopicAnalysisPanel({
         {showPromptPreview && (
           <pre
             data-testid="prompt-preview"
-            className="max-h-48 overflow-auto rounded-xl border border-white/8 bg-[#090d14] p-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-slate-300"
+            className="max-h-48 overflow-auto rounded-2xl border border-white/[0.08] bg-[#05070C] p-3.5 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-slate-300"
           >
             {prompt}
           </pre>
@@ -271,63 +276,91 @@ export function TopicAnalysisPanel({
         {errorMessage && (
           <div
             role="alert"
-            className="flex items-start gap-2 rounded-xl border border-rose-400/30 bg-rose-500/10 p-3 text-xs text-rose-200"
+            className="flex items-start gap-2 rounded-2xl border border-rose-400/35 bg-rose-500/12 p-3 text-xs text-rose-200"
           >
             <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-300" />
             <span>{errorMessage}</span>
           </div>
         )}
 
+        {/* Structured AI Response Cards */}
         {savedAnalysis && (
-          <div
-            data-testid="topic-analysis-result"
-            className="space-y-3 rounded-xl border border-white/10 bg-[#141923] p-3.5 text-xs"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-              <span className="font-medium text-indigo-200">
-                Nguồn: {savedAnalysis.providerLabel}
-              </span>
-              <span>{ANALYSIS_GOAL_LABELS[savedAnalysis.goal]}</span>
+          <div data-testid="topic-analysis-result" className="space-y-3">
+            {/* Card 1: Executive Summary */}
+            <div className="rounded-2xl border border-indigo-400/25 bg-gradient-to-br from-indigo-500/[0.1] via-white/[0.03] to-transparent p-3.5">
+              <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <span className="inline-flex items-center gap-1.5 font-semibold text-indigo-200">
+                  <BookOpen className="h-3.5 w-3.5" />
+                  Nguồn: {savedAnalysis.providerLabel}
+                </span>
+                <span className="rounded-full border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 text-slate-300">
+                  {ANALYSIS_GOAL_LABELS[savedAnalysis.goal]}
+                </span>
+              </div>
+              <p className="text-xs leading-relaxed text-slate-100">
+                {savedAnalysis.summary}
+              </p>
             </div>
 
-            <p className="leading-relaxed text-slate-200">
-              {savedAnalysis.summary}
-            </p>
-
+            {/* Card 2: Solving Steps */}
             {savedAnalysis.solvingSteps.length > 0 && (
-              <div>
-                <h6 className="mb-1.5 font-semibold text-amber-200">
+              <div className="rounded-2xl border border-white/[0.08] bg-white/[0.03] p-3.5">
+                <h6 className="mb-2.5 flex items-center gap-1.5 text-xs font-semibold text-cyan-200">
+                  <ListChecks className="h-3.5 w-3.5" />
                   Các bước xử lý gợi ý
                 </h6>
-                <ol className="list-decimal space-y-1 pl-4 text-slate-300">
+                <ol className="space-y-2">
                   {savedAnalysis.solvingSteps.map((step, index) => (
-                    <li key={index}>{step}</li>
+                    <li
+                      key={index}
+                      className="flex items-start gap-2.5 rounded-xl border border-white/[0.05] bg-[#07090F]/55 px-3 py-2 text-xs leading-relaxed text-slate-200"
+                    >
+                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-cyan-400/15 font-mono text-[10px] font-bold text-cyan-200">
+                        {String(index + 1).padStart(2, '0')}
+                      </span>
+                      <span>{step}</span>
+                    </li>
                   ))}
                 </ol>
               </div>
             )}
 
+            {/* Card 3: Common Pitfalls */}
             {savedAnalysis.commonPitfalls.length > 0 && (
-              <div>
-                <h6 className="mb-1.5 font-semibold text-rose-200">
+              <div className="rounded-2xl border border-rose-400/20 bg-rose-500/[0.05] p-3.5">
+                <h6 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-rose-200">
+                  <AlertTriangle className="h-3.5 w-3.5" />
                   Lưu ý &amp; lỗi thường gặp
                 </h6>
-                <ul className="list-disc space-y-1 pl-4 text-slate-300">
+                <ul className="space-y-1.5">
                   {savedAnalysis.commonPitfalls.map((pitfall, index) => (
-                    <li key={index}>{pitfall}</li>
+                    <li
+                      key={index}
+                      className="flex items-start gap-2 text-xs leading-relaxed text-slate-200"
+                    >
+                      <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full bg-rose-400" />
+                      <span>{pitfall}</span>
+                    </li>
                   ))}
                 </ul>
               </div>
             )}
 
+            {/* Card 4: Matched Document Excerpts */}
             {savedAnalysis.matchedExcerpts.length > 0 && (
-              <div>
-                <h6 className="mb-1.5 font-semibold text-emerald-200">
+              <div className="rounded-2xl border border-emerald-400/20 bg-emerald-500/[0.05] p-3.5">
+                <h6 className="mb-2 flex items-center gap-1.5 text-xs font-semibold text-emerald-200">
+                  <Quote className="h-3.5 w-3.5" />
                   Trích đoạn liên quan từ tài liệu chương
                 </h6>
-                <ul className="space-y-1 rounded-lg border border-white/6 bg-[#0c1018] p-2.5 font-mono text-[11px] text-slate-300">
+                <ul className="space-y-1.5">
                   {savedAnalysis.matchedExcerpts.map((excerpt, index) => (
-                    <li key={index}>{excerpt}</li>
+                    <li
+                      key={index}
+                      className="rounded-xl border border-white/[0.06] bg-[#060911]/80 px-3 py-2 font-mono text-[11px] leading-relaxed text-emerald-100/90"
+                    >
+                      {excerpt}
+                    </li>
                   ))}
                 </ul>
               </div>

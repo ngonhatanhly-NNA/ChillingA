@@ -1,5 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Code2, Download, FileText, X } from 'lucide-react';
+import {
+  AlignJustify,
+  Code2,
+  Download,
+  FileText,
+  Type,
+  X,
+} from 'lucide-react';
 import {
   formatFileSize,
   parseMarkdownBlocks,
@@ -10,13 +17,33 @@ import type { ChapterDocument } from '../parser/documentTypes';
 interface DocumentViewerPanelProps {
   document: ChapterDocument;
   onClose: () => void;
+  expandedHeight?: boolean;
 }
+
+type ReaderFontSize = 'sm' | 'md' | 'lg';
+type ReaderFontFamily = 'sans' | 'mono';
+
+const FONT_SIZE_CLASSES: Record<ReaderFontSize, string> = {
+  sm: 'text-xs',
+  md: 'text-sm',
+  lg: 'text-[15px]',
+};
+
+const FONT_SIZE_LABELS: Record<ReaderFontSize, string> = {
+  sm: 'A-',
+  md: 'A',
+  lg: 'A+',
+};
 
 export function DocumentViewerPanel({
   document,
   onClose,
+  expandedHeight = false,
 }: DocumentViewerPanelProps) {
   const [showRawMarkdown, setShowRawMarkdown] = useState(false);
+  const [fontSize, setFontSize] = useState<ReaderFontSize>('md');
+  const [fontFamily, setFontFamily] = useState<ReaderFontFamily>('sans');
+  const [airySpacing, setAirySpacing] = useState(true);
   const [pdfObjectUrl, setPdfObjectUrl] = useState<string | null>(null);
 
   useEffect(() => {
@@ -58,34 +85,103 @@ export function DocumentViewerPanel({
     [document.format, document.textContent],
   );
 
+  const scrollBodyClass = expandedHeight ? 'max-h-[65vh]' : 'max-h-[420px]';
+  const typographyClass = `${FONT_SIZE_CLASSES[fontSize]} ${
+    airySpacing ? 'leading-loose' : 'leading-relaxed'
+  } ${fontFamily === 'mono' ? 'font-mono' : 'font-sans'}`;
+
   return (
     <div
       role="region"
       aria-label={`Trình đọc tài liệu ${document.name}`}
-      className="mt-3 rounded-xl border border-amber-400/25 bg-[#0c1017] p-4"
+      className="flex h-full flex-col rounded-2xl border border-white/[0.08] border-t-white/[0.15] bg-[#07090F]/75 p-4 backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.42)]"
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-white/8 pb-2.5">
-        <div className="flex min-w-0 items-center gap-2">
-          <FileText className="h-4 w-4 shrink-0 text-amber-300" />
-          <span className="truncate text-xs font-semibold text-slate-100">
-            {document.name}
-          </span>
-          <span className="rounded-md bg-white/8 px-1.5 py-0.5 font-mono text-[10px] text-slate-300 uppercase">
-            {document.format}
-          </span>
-          <span className="text-[11px] text-slate-400">
-            {formatFileSize(document.sizeBytes)}
-          </span>
+      {/* Header & Reader Toolbar */}
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5 border-b border-white/[0.07] pb-3">
+        <div className="flex min-w-0 items-center gap-2.5">
+          <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-cyan-400/25 bg-cyan-400/12 text-cyan-200">
+            <FileText className="h-4 w-4" />
+          </div>
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <span className="truncate text-xs font-semibold text-slate-100 sm:text-sm">
+                {document.name}
+              </span>
+              <span className="rounded-md border border-white/[0.1] bg-white/[0.06] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-cyan-200 uppercase">
+                {document.format}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              {formatFileSize(document.sizeBytes)}
+              {document.format !== 'pdf'
+                ? ` · ${textSummary.lineCount} dòng · ${textSummary.wordCount} từ`
+                : ''}
+            </p>
+          </div>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
+          {/* Typography Controls for .md and .txt */}
+          {document.format !== 'pdf' && (
+            <div
+              role="group"
+              aria-label="Tùy chỉnh kiểu chữ trình đọc"
+              className="flex items-center gap-1 rounded-xl border border-white/[0.08] bg-white/[0.03] p-0.5"
+            >
+              {(['sm', 'md', 'lg'] as ReaderFontSize[]).map((size) => (
+                <button
+                  key={size}
+                  type="button"
+                  onClick={() => setFontSize(size)}
+                  aria-pressed={fontSize === size}
+                  title={`Cỡ chữ ${size}`}
+                  className={`rounded-lg px-2 py-1 text-[11px] font-semibold transition ${
+                    fontSize === size
+                      ? 'bg-cyan-400/20 text-cyan-100'
+                      : 'text-slate-400 hover:text-slate-200'
+                  }`}
+                >
+                  {FONT_SIZE_LABELS[size]}
+                </button>
+              ))}
+              <span className="mx-0.5 h-3.5 w-px bg-white/10" />
+              <button
+                type="button"
+                onClick={() =>
+                  setFontFamily((prev) => (prev === 'sans' ? 'mono' : 'sans'))
+                }
+                aria-pressed={fontFamily === 'mono'}
+                title="Đổi phông Sans / Mono"
+                className={`inline-flex items-center gap-1 rounded-lg px-2 py-1 text-[11px] font-medium transition ${
+                  fontFamily === 'mono'
+                    ? 'bg-indigo-400/20 text-indigo-100'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <Type className="h-3 w-3" />
+                {fontFamily === 'mono' ? 'Mono' : 'Sans'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAirySpacing((prev) => !prev)}
+                aria-pressed={airySpacing}
+                title="Độ giãn dòng thoáng"
+                className={`rounded-lg p-1 text-slate-400 transition hover:text-slate-200 ${
+                  airySpacing ? 'bg-white/10 text-slate-100' : ''
+                }`}
+              >
+                <AlignJustify className="h-3 w-3" />
+              </button>
+            </div>
+          )}
+
           {document.format === 'md' && (
             <button
               type="button"
               onClick={() => setShowRawMarkdown((prev) => !prev)}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-slate-300 hover:bg-white/10"
+              className="inline-flex items-center gap-1 rounded-xl glass-button px-2.5 py-1.5 text-[11px] font-medium text-slate-200"
             >
-              <Code2 className="h-3 w-3" />
+              <Code2 className="h-3 w-3 text-cyan-300" />
               {showRawMarkdown ? 'Xem dạng đọc' : 'Xem mã nguồn .md'}
             </button>
           )}
@@ -94,9 +190,9 @@ export function DocumentViewerPanel({
             <a
               href={pdfObjectUrl}
               download={document.name}
-              className="inline-flex items-center gap-1 rounded-lg border border-white/10 bg-white/5 px-2 py-1 text-[11px] text-slate-300 hover:bg-white/10"
+              className="inline-flex items-center gap-1 rounded-xl glass-button px-2.5 py-1.5 text-[11px] font-medium text-slate-200"
             >
-              <Download className="h-3 w-3" />
+              <Download className="h-3 w-3 text-cyan-300" />
               Tải PDF
             </a>
           )}
@@ -105,34 +201,34 @@ export function DocumentViewerPanel({
             type="button"
             onClick={onClose}
             aria-label="Đóng trình đọc tài liệu"
-            className="rounded-lg p-1 text-slate-400 hover:bg-white/10 hover:text-white"
+            className="rounded-xl p-1.5 text-slate-400 transition hover:bg-white/10 hover:text-white"
           >
-            <X className="h-3.5 w-3.5" />
+            <X className="h-4 w-4" />
           </button>
         </div>
       </div>
 
+      {/* Document Content Area */}
       {document.format === 'txt' && (
-        <div className="space-y-2">
-          <div className="flex items-center gap-3 text-[11px] text-slate-400">
-            <span>{textSummary.lineCount} dòng</span>
-            <span>·</span>
-            <span>{textSummary.wordCount} từ</span>
-          </div>
-          <pre className="max-h-72 overflow-auto rounded-xl border border-white/6 bg-[#131822] p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-200">
-            {document.textContent || '(File trống)'}
-          </pre>
-        </div>
+        <pre
+          className={`${scrollBodyClass} flex-1 overflow-auto rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 whitespace-pre-wrap text-slate-200 ${typographyClass}`}
+        >
+          {document.textContent || '(File trống)'}
+        </pre>
       )}
 
       {document.format === 'md' && (
-        <div>
+        <div className="flex-1">
           {showRawMarkdown ? (
-            <pre className="max-h-72 overflow-auto rounded-xl border border-white/6 bg-[#131822] p-3 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-200">
+            <pre
+              className={`${scrollBodyClass} overflow-auto rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 font-mono text-xs leading-relaxed whitespace-pre-wrap text-slate-200`}
+            >
               {document.textContent || '(File trống)'}
             </pre>
           ) : (
-            <div className="max-h-72 space-y-2.5 overflow-auto rounded-xl border border-white/6 bg-[#131822] p-4 text-xs leading-relaxed text-slate-200">
+            <div
+              className={`${scrollBodyClass} space-y-3.5 overflow-auto rounded-2xl border border-white/[0.06] bg-white/[0.02] p-5 text-slate-200 ${typographyClass}`}
+            >
               {markdownBlocks.length === 0 ? (
                 <p className="text-slate-400">(File Markdown trống)</p>
               ) : (
@@ -140,10 +236,10 @@ export function DocumentViewerPanel({
                   if (block.type === 'heading') {
                     const sizeClass =
                       block.level === 1
-                        ? 'text-base font-bold text-amber-200'
+                        ? 'border-b border-white/[0.08] pb-2 text-lg font-bold tracking-tight text-cyan-100'
                         : block.level === 2
-                          ? 'text-sm font-semibold text-amber-100'
-                          : 'text-xs font-semibold text-slate-100';
+                          ? 'text-base font-semibold text-indigo-200'
+                          : 'text-sm font-semibold text-slate-100';
                     return (
                       <h5 key={index} className={sizeClass}>
                         {block.text}
@@ -154,7 +250,7 @@ export function DocumentViewerPanel({
                     return (
                       <blockquote
                         key={index}
-                        className="border-l-2 border-amber-400/50 pl-3 text-slate-300 italic"
+                        className="rounded-r-xl border-l-2 border-cyan-400/60 bg-cyan-400/[0.05] py-2 pr-3 pl-4 text-slate-200 italic"
                       >
                         {block.text}
                       </blockquote>
@@ -164,7 +260,7 @@ export function DocumentViewerPanel({
                     return (
                       <pre
                         key={index}
-                        className="overflow-x-auto rounded-lg border border-white/8 bg-[#0b0e14] p-2.5 font-mono text-[11px] text-emerald-200"
+                        className="overflow-x-auto rounded-xl border border-white/[0.08] bg-[#05070C] p-3.5 font-mono text-xs text-emerald-200"
                       >
                         <code>{block.code}</code>
                       </pre>
@@ -175,7 +271,7 @@ export function DocumentViewerPanel({
                     return (
                       <ListTag
                         key={index}
-                        className={`space-y-1 pl-5 ${
+                        className={`space-y-1.5 pl-5 ${
                           block.ordered ? 'list-decimal' : 'list-disc'
                         }`}
                       >
@@ -188,7 +284,7 @@ export function DocumentViewerPanel({
                     );
                   }
                   return (
-                    <p key={index} className="text-slate-200">
+                    <p key={index} className="text-slate-200/95">
                       {block.text}
                     </p>
                   );
@@ -200,19 +296,23 @@ export function DocumentViewerPanel({
       )}
 
       {document.format === 'pdf' && (
-        <div className="space-y-3">
-          <div className="rounded-xl border border-sky-400/20 bg-sky-400/[0.06] px-3 py-2 text-[11px] text-sky-200">
-            <p className="font-medium">Khung xem tài liệu PDF</p>
-            <p className="mt-0.5 text-slate-300">{document.textContent}</p>
+        <div className="flex flex-1 flex-col space-y-3">
+          <div className="rounded-2xl border border-cyan-400/20 bg-cyan-400/[0.06] px-4 py-3 text-xs text-cyan-100">
+            <p className="font-semibold">Tóm tắt trích xuất PDF</p>
+            <p className="mt-1 leading-relaxed text-slate-300">
+              {document.textContent}
+            </p>
           </div>
           {pdfObjectUrl ? (
             <iframe
               title={document.name}
               src={pdfObjectUrl}
-              className="h-80 w-full rounded-xl border border-white/10 bg-slate-950"
+              className={`${
+                expandedHeight ? 'h-[58vh]' : 'h-80'
+              } w-full rounded-2xl border border-white/[0.1] bg-slate-950`}
             />
           ) : (
-            <div className="rounded-xl border border-dashed border-white/10 bg-[#131822] p-4 text-center text-xs text-slate-400">
+            <div className="rounded-2xl border border-dashed border-white/[0.12] bg-white/[0.02] p-6 text-center text-xs text-slate-400">
               Trình duyệt/môi trường hiện tại chưa hỗ trợ nhúng PDF trực tiếp.
               Bạn vẫn có thể dùng thông tin trích xuất ở trên để tạo prompt AI.
             </div>

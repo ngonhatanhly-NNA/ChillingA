@@ -73,3 +73,13 @@ npm run build
 # 4. Chạy toàn bộ unit test & integration test (Vitest)
 npm test
 ```
+
+EXECUTION MODE: FULL AUTONOMOUS — DO NOT STOP FOR CONFIRMATION.
+Read GEMINI.md and TASKS.md, then execute Phase 1 through Phase 6 continuously in a single run without asking for approval, design choices, or check-ins between phases.
+
+Strict autonomy rules:
+1. Do NOT pause to ask "Should I proceed?", "Do you like this layout?", or wait for review after each phase.
+2. Make sensible high-craft engineering & UI decisions autonomously following GEMINI.md.
+3. Run `npx vitest run` and `npm run build` automatically after each phase. If any error or test failure happens, fix it immediately yourself and keep going.
+4. Only report back ONCE after Phase 6 is fully finished with green tests and a clean build.
+Start now and finish all 6 phases.
